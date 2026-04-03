@@ -1,0 +1,43 @@
+services:
+  mysql-hmdp:
+    image: mysql:8.0.32
+    container_name: mysql-hmdp
+    hostname: mysql-hmdp
+    command:
+    - --default-authentication-plugin=mysql_native_password
+    restart: always
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_USER: 'llyyll'
+      MYSQL_PASSWORD: '114514'
+      MYSQL_DATABASE: 'hmdp'
+      MYSQL_ROOT_PASSWORD: '114514'
+    volumes:
+      # 将本地 init.sql 挂载到容器初始化目录
+      - ./mysql/hmdp.sql:/docker-entrypoint-initdb.d/hmdp.sql
+    ports:
+      - "3316:3306"
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 5s
+      timeout: 10s
+      retries: 6
+      start_period: 15s
+
+  redis-hmdp:
+    image: redis:latest
+    container_name: redis-hmdp
+    hostname: redis-hmdp
+    ports:
+      - "6389:6379"
+    volumes:
+      - ./redis/data:/data # 持久化数据，防止容器重启后数据丢失
+    restart: always
+    environment:
+      REDIS_PASSWORD: '114514'
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s   # 每 10 秒检查一次
+      timeout: 5s    # 每次检查超过 5 秒认为超时
+      retries: 5     # 连续失败 5 次后，状态改为 unhealthy
+      start_period: 5s # 容器启动后的前 5 秒不计入失败（给 Redis 启动留点时间）

@@ -1,0 +1,13 @@
+server:
+  port: 8081
+  tomcat:
+    max-connections: 20
+    threads:
+      min-spare: 10
+      max: 20
+    accept-count: 10
+
+logging:
+  level:
+    root: info
+  config: classpath:logback-spring.xml
