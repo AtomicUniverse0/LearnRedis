@@ -41,3 +41,5 @@ build/
 docs/log/*
 hm-dianping
 docs/nginx/html/hmdp
+docs/dev-ops/redis/data
+hmdp-web/docs/log/
