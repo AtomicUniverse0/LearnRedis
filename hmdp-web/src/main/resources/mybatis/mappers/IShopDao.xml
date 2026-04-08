@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.yl.dao.IShopDao">
+
+    <select id="selectById" resultType="com.yl.domain.po.Shop">
+        SELECT id, name, type_id, images, area, address, x, y, avg_price, sold, comments, score, open_hours
+        FROM tb_shop
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateById" parameterType="com.yl.domain.po.Shop">
+        UPDATE tb_shop
+        SET name = #{name}, type_id = #{typeId}, images = #{images}, area = #{area}, address = #{address}, x = #{x}, y = #{y}, avg_price = #{avgPrice}, sold = #{sold}, comments = #{comments}, score = #{score}, open_hours = #{openHours}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByTypeid" resultType="com.yl.domain.po.Shop">
+        SELECT id, name, type_id, images, area, address, x, y, avg_price, sold, comments, score, open_hours
+        FROM tb_shop
+        WHERE type_id = #{typeId}
+    </select>
+
+    <select id="selectByIdsWithOrder" resultType="com.yl.domain.po.Shop">
+        SELECT * FROM tb_shop
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        <if test="idStr != null">
+            ORDER BY FIELD(id, ${idStr})
+        </if>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tb_shop (name, type_id, images, area, address, x, y, avg_price, sold, comments, score, open_hours)
+        VALUES (#{name}, #{typeId}, #{images}, #{area}, #{address}, #{x}, #{y}, #{avgPrice}, #{sold}, #{comments}, #{score}, #{openHours})
+    </insert>
+
+    <select id="queryShopByLikeName" resultType="com.yl.domain.po.Shop">
+        SELECT id, name, type_id, images, area, address, x, y, avg_price, sold, comments, score, open_hours
+        FROM tb_shop
+        <where>
+            <if test="name != null AND name != '' ">
+                AND tb_shop.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+
+    </select>
+</mapper>

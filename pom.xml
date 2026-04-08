@@ -30,12 +30,42 @@
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
+        <thisproject.version>1.0-SNAPSHOT</thisproject.version>
         <junit-jupiter.version>5.12.2</junit-jupiter.version>
         <spring-starter.version>3.2.5</spring-starter.version>
+        <mybatis-spring.version>3.0.4</mybatis-spring.version>
+        <fastjson2.version>2.0.28</fastjson2.version>
+        <pagehelper.version>1.4.7</pagehelper.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.yl</groupId>
+                <artifactId>hmdp-common</artifactId>
+                <version>${thisproject.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.yl</groupId>
+                <artifactId>hmdp-domain</artifactId>
+                <version>${thisproject.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.yl</groupId>
+                <artifactId>hmdp-service</artifactId>
+                <version>${thisproject.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.yl</groupId>
+                <artifactId>hmdp-dao</artifactId>
+                <version>${thisproject.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.yl</groupId>
+                <artifactId>hmdp-web</artifactId>
+                <version>${thisproject.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-starter-web</artifactId>
@@ -45,6 +75,26 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-starter-test</artifactId>
                 <version>${spring-starter.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mybatis.spring.boot</groupId>
+                <artifactId>mybatis-spring-boot-starter</artifactId>
+                <version>${mybatis-spring.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-data-redis</artifactId>
+                <version>${spring-starter.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.fastjson2</groupId>
+                <artifactId>fastjson2-extension</artifactId>
+                <version>${fastjson2.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.pagehelper</groupId>
+                <artifactId>pagehelper-spring-boot-starter</artifactId>
+                <version>${pagehelper.version}</version>
             </dependency>
         </dependencies>
 

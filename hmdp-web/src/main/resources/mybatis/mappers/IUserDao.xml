@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.yl.dao.IUserDao">
+
+    <select id="queryByIds" resultType="com.yl.domain.po.User">
+        SELECT *
+        FROM tb_user
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="queryByIdsKeepOrder" resultType="com.yl.domain.po.User">
+        SELECT *
+        FROM tb_user
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        <if test="ids != null AND !ids.empty()">
+            ORDER BY FIELD(id,
+                <foreach collection="ids" item="id" separator=",">
+                    #{id}
+                </foreach>
+            )
+        </if>
+    </select>
+</mapper>

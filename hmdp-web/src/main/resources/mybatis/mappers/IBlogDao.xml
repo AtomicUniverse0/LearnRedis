@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.yl.dao.IBlogDao">
+
+    <select id="selectOrderByLiked" resultType="com.yl.domain.po.Blog">
+        SELECT *
+        FROM tb_blog
+        ORDER BY liked DESC
+    </select>
+
+    <select id="selectById" resultType="com.yl.domain.po.Blog">
+        SELECT *
+        FROM  tb_blog
+        WHERE id = #{id}
+    </select>
+
+    <update id="incrLikedById">
+        UPDATE tb_blog
+        SET liked = liked + 1
+        WHERE id = #{id}
+    </update>
+
+    <update id="decrLikedById">
+        UPDATE tb_blog
+        SET liked = liked - 1
+        WHERE id = #{id}
+    </update>
+
+    <insert id="insert">
+        INSERT INTO tb_blog
+            (id, shop_id, user_id, title, images, content, liked, comments)
+        VALUES (#{id}, #{shopId}, #{userId}, #{title}, #{images}, #{content}, #{liked}, #{comments})
+    </insert>
+
+    <select id="selectAndOrderByIds" resultType="com.yl.domain.po.Blog">
+        SELECT *
+        FROM tb_blog
+        <where>
+            id IN
+            <if test=" ids != null AND !ids.empty()">
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+
+                ORDER BY FIELDS(id
+                <foreach collection="ids" item="id" separator="," >
+                    #{id}
+                </foreach>
+                )
+            </if>
+        </where>
+    </select>
+
+    <select id="selectByUserId" resultType="com.yl.domain.po.Blog">
+        SELECT *
+        FROM tb_blog
+        WHERE user_id = #{userId}
+    </select>
+</mapper>
