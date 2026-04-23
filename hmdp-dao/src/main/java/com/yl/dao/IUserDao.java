@@ -12,4 +12,8 @@ public interface IUserDao {
     List<User> queryByIds(@Param("ids") List<Long> ids);
 
     List<User> queryByIdsKeepOrder(@Param("ids") List<Long> ids);
+
+    User queryByPhone(String phone);
+
+    void insert(User user);
 }

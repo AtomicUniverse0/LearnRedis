@@ -18,7 +18,7 @@
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        <if test="ids != null AND !ids.empty()">
+        <if test="ids != null and !ids.empty()">
             ORDER BY FIELD(id,
                 <foreach collection="ids" item="id" separator=",">
                     #{id}
@@ -26,4 +26,15 @@
             )
         </if>
     </select>
+
+    <select id="queryByPhone" resultType="com.yl.domain.po.User">
+        SELECT *
+        FROM tb_user
+        WHERE phone = #{phone}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO tb_user (phone, password, nick_name, icon)
+        VALUES (#{phone}, #{password}, #{nickName}, #{icon})
+    </insert>
 </mapper>

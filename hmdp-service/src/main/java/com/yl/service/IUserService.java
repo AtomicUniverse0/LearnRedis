@@ -12,9 +12,9 @@ import java.util.List;
 
 public interface IUserService{
 
-    Response sendCode(String phone, HttpSession session);
+    Response sendCode(String phone);
 
-    Response login(LoginFormDTO loginForm, HttpSession session);
+    Response login(LoginFormDTO loginForm );
 
     Response sign();
 

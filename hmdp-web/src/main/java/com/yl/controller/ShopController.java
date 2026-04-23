@@ -4,11 +4,13 @@ import com.yl.common.response.Response;
 import com.yl.domain.po.Shop;
 import com.yl.service.IShopService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 
+@Slf4j
 @RestController
 @RequestMapping("/shop")
 public class ShopController {
@@ -63,7 +65,9 @@ public class ShopController {
             @RequestParam(value = "x", required = false) Double x,
             @RequestParam(value = "y", required = false) Double y
     ) {
-       return shopService.queryShopByType(typeId, current, x, y);
+        Response response = shopService.queryShopByType(typeId, current, x, y);
+        log.info("/shop/of/type, return items: {}", ((List<Shop>)response.getData()).size());
+        return response;
     }
 
     /**

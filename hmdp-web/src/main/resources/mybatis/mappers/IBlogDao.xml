@@ -37,7 +37,7 @@
         FROM tb_blog
         <where>
             id IN
-            <if test=" ids != null AND !ids.empty()">
+            <if test=" ids != null and !ids.empty()">
                 <foreach collection="ids" item="id" open="(" separator="," close=")">
                     #{id}
                 </foreach>

@@ -15,6 +15,7 @@ import org.springframework.data.redis.domain.geo.GeoReference;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,7 +36,7 @@ public class CacheServiceRedisImpl implements ICacheService {
         this.stringRedisTemplate = stringRedisTemplate;
     }
 
-// **************一下是非crud的逻辑 *******************//
+// **************以下是非crud的逻辑 *******************//
     /*用逻辑过期代替物理过期*/
     public void setWithLogicalExpire(String key, Object value, Long time, TimeUnit unit) {
         // 设置逻辑过期
@@ -238,13 +239,50 @@ public class CacheServiceRedisImpl implements ICacheService {
 
     }
 
+    @Override
     public void set(String key, Object value, Long time, TimeUnit unit) {
-        stringRedisTemplate.opsForValue().set(key, JSON.toJSONString(value), time, unit);
+        String strValue;
+        if(! (value instanceof String)){
+            strValue = JSON.toJSONString(value);
+        }else{
+            strValue = (String) value;
+        }
+
+        stringRedisTemplate.opsForValue().set(key, strValue, time, unit);
     }
 
     @Override
     public void delete(String key) {
         stringRedisTemplate.delete(key);
+    }
+
+    @Override
+    public <R>  R get(String key, Class<R> type){
+        String jsonValue = stringRedisTemplate.opsForValue().get(key);
+        if(jsonValue == null){
+            return null;
+        }
+
+        if(type.equals(String.class) ){
+            return (R) jsonValue;
+        }
+
+        return JSON.parseObject(jsonValue, type);
+    }
+
+    @Override
+    public void hashSet(String key, Map<String, Object> map){
+        stringRedisTemplate.opsForHash().putAll(key, map);
+    }
+
+    @Override
+    public Map<Object, Object> hashGet(String key){
+        return stringRedisTemplate.opsForHash().entries(key);
+    }
+
+    @Override
+    public void expire(String key, Long time, TimeUnit timeUnit) {
+        stringRedisTemplate.expire(key, time, timeUnit);
     }
 
 }

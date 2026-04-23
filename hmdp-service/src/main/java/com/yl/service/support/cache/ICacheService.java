@@ -4,10 +4,15 @@ import org.springframework.data.geo.GeoResults;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.ZSetOperations;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
+/**
+ * 后悔把所有reids都抽象到一起了，感觉有点石山
+ *
+ */
 public interface ICacheService {
     void set(String key, Object value, Long time, TimeUnit unit);
 
@@ -42,4 +47,12 @@ public interface ICacheService {
 
     // 限制查找区间为 [min, max]，跳过offset个分数等于 max 的内容
     Set<ZSetOperations.TypedTuple<String>> zsetGetTopnWithOffset(String key, Long min, Long max, Integer offset, int count);
+
+    <R>  R get(String key, Class<R> type);
+
+    void hashSet(String key, Map<String, Object> map);
+
+    Map<Object, Object> hashGet(String key);
+
+    void expire(String key, Long time, TimeUnit timeUnit);
 }

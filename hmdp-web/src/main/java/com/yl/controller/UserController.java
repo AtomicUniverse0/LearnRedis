@@ -1,6 +1,5 @@
 package com.yl.controller;
 
-
 import com.yl.common.response.Response;
 import com.yl.common.utils.UserHolder;
 import com.yl.domain.po.User;
@@ -32,7 +31,9 @@ public class UserController {
     @PostMapping("code")
     public Response sendCode(@RequestParam("phone") String phone, HttpSession session) {
         // 发送短信验证码并保存验证码
-        return userService.sendCode(phone, session);
+        Response response = userService.sendCode(phone);
+        log.info("/code: phone:{} result:{}", phone, response);
+        return response;
     }
 
     /**
@@ -40,9 +41,11 @@ public class UserController {
      * @param loginForm 登录参数，包含手机号、验证码；或者手机号、密码
      */
     @PostMapping("/login")
-    public Response login(@RequestBody LoginFormDTO loginForm, HttpSession session){
+    public Response login(@RequestBody LoginFormDTO loginForm){
         // 实现登录功能
-        return userService.login(loginForm, session);
+        Response response = userService.login(loginForm);
+        log.info("/login: phone:{}, code:{}, result:{}", loginForm.getPhone(), loginForm.getCode(), response);
+        return response;
     }
 
     /**
@@ -51,6 +54,7 @@ public class UserController {
      */
     @PostMapping("/logout")
     public Response logout(){
+
         // TODO 实现登出功能
         return Response.fail("功能未完成");
     }
@@ -59,6 +63,7 @@ public class UserController {
     public Response me(){
         // 获取当前登录的用户并返回
         UserDTO user = UserHolder.getUser();
+        log.info("/me: response: {}", user);
         return Response.ok(user);
     }
 

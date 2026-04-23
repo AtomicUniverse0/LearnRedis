@@ -36,6 +36,7 @@
         <mybatis-spring.version>3.0.4</mybatis-spring.version>
         <fastjson2.version>2.0.28</fastjson2.version>
         <pagehelper.version>1.4.7</pagehelper.version>
+        <hutool.version>5.8.25</hutool.version>
     </properties>
 
     <dependencyManagement>
@@ -95,6 +96,11 @@
                 <groupId>com.github.pagehelper</groupId>
                 <artifactId>pagehelper-spring-boot-starter</artifactId>
                 <version>${pagehelper.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.hutool</groupId>
+                <artifactId>hutool-all</artifactId>
+                <version>${hutool.version}</version>
             </dependency>
         </dependencies>
 
