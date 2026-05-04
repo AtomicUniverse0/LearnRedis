@@ -33,7 +33,7 @@
         WHERE phone = #{phone}
     </select>
 
-    <insert id="insert">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO tb_user (phone, password, nick_name, icon)
         VALUES (#{phone}, #{password}, #{nickName}, #{icon})
     </insert>

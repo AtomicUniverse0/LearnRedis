@@ -1,12 +1,8 @@
-package com.hmdp.entity;
+package com.yl.domain.po;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.experimental.Accessors;
+import lombok.*;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -20,16 +16,16 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@Accessors(chain = true)
-@TableName("tb_seckill_voucher")
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class SeckillVoucher implements Serializable {
 
-    private static final long serialVersionUID = 1L;
-
+    @Serial
+    private static final long serialVersionUID = 8156854292781543501L;
     /**
      * 关联的优惠券的id
      */
-    @TableId(value = "voucher_id", type = IdType.INPUT)
     private Long voucherId;
 
     /**
@@ -56,6 +52,4 @@ public class SeckillVoucher implements Serializable {
      * 更新时间
      */
     private LocalDateTime updateTime;
-
-
 }

@@ -1,12 +1,10 @@
-package com.hmdp.controller;
+package com.yl.controller;
 
-
-import com.hmdp.dto.Result;
-import com.hmdp.entity.Voucher;
-import com.hmdp.service.IVoucherService;
+import com.yl.common.response.Response;
+import com.yl.domain.po.Voucher;
+import com.yl.service.IVoucherService;
+import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
-
-import javax.annotation.Resource;
 
 /**
  * <p>
@@ -28,9 +26,9 @@ public class VoucherController {
      * @return 优惠券id
      */
     @PostMapping("seckill")
-    public Result addSeckillVoucher(@RequestBody Voucher voucher) {
+    public Response addSeckillVoucher(@RequestBody Voucher voucher) {
         voucherService.addSeckillVoucher(voucher);
-        return Result.ok(voucher.getId());
+        return Response.ok(voucher.getId());
     }
 
     /**
@@ -39,9 +37,9 @@ public class VoucherController {
      * @return 优惠券id
      */
     @PostMapping
-    public Result addVoucher(@RequestBody Voucher voucher) {
-        voucherService.save(voucher);
-        return Result.ok(voucher.getId());
+    public Response addVoucher(@RequestBody Voucher voucher) {
+        voucherService.insertNewVoucher(voucher);
+        return Response.ok(voucher.getId());
     }
 
 
@@ -51,7 +49,7 @@ public class VoucherController {
      * @return 优惠券列表
      */
     @GetMapping("/list/{shopId}")
-    public Result queryVoucherOfShop(@PathVariable("shopId") Long shopId) {
+    public Response queryVoucherOfShop(@PathVariable("shopId") Long shopId) {
        return voucherService.queryVoucherOfShop(shopId);
     }
 }

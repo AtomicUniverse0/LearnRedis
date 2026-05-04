@@ -1,9 +1,6 @@
-package com.hmdp.service.impl;
+package com.yl.service.impl;
 
-import com.hmdp.entity.BlogComments;
-import com.hmdp.mapper.BlogCommentsMapper;
-import com.hmdp.service.IBlogCommentsService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.yl.service.IBlogCommentsService;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,6 +12,6 @@ import org.springframework.stereotype.Service;
  * @since 2021-12-22
  */
 @Service
-public class BlogCommentsServiceImpl extends ServiceImpl<BlogCommentsMapper, BlogComments> implements IBlogCommentsService {
+public class BlogCommentsServiceImpl implements IBlogCommentsService {
 
 }

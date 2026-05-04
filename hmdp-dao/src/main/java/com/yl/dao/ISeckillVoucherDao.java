@@ -1,4 +1,10 @@
 package com.yl.dao;
 
-public class ISeckillVoucherDao {
+import com.yl.domain.po.SeckillVoucher;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface ISeckillVoucherDao {
+
+    void insert(SeckillVoucher seckillVoucher);
 }

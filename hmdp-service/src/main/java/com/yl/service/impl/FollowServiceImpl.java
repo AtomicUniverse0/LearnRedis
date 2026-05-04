@@ -10,6 +10,7 @@ import com.yl.service.IUserService;
 import com.yl.service.support.cache.ICacheService;
 import jakarta.annotation.Resource;
 import net.sf.jsqlparser.statement.create.view.ForceOption;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.BeanUtils;
 
@@ -21,8 +22,9 @@ import java.util.stream.Collectors;
 @Service
 public class FollowServiceImpl implements IFollowService {
 
-//    @Resource
-//    private StringRedisTemplate stringRedisTemplate;
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+
     @Resource
     private ICacheService cacheService;
 
@@ -47,14 +49,14 @@ public class FollowServiceImpl implements IFollowService {
             boolean isSuccess = followDao.insert(follow);
             if (isSuccess) {
                 // 把关注用户的id，放入redis的set集合 sadd userId followerUserId
-                cacheService.addToSet(key, followUserId.toString());
+                stringRedisTemplate.opsForSet().add(key, followUserId.toString());
             }
         } else {
             // 3.取关，删除 delete from tb_follow where user_id = ? and follow_user_id = ?
             boolean isSuccess = followDao.deleteByUidAndFUid(userId, followUserId);
             if (isSuccess) {
                 // 把关注用户的id从Redis集合中移除
-                cacheService.rmFromSet(key, followUserId.toString());
+                stringRedisTemplate.opsForSet().remove(key, followUserId.toString());
             }
         }
         return Response.ok();
@@ -77,7 +79,7 @@ public class FollowServiceImpl implements IFollowService {
         String key = "follows:" + userId;
         // 2.求交集
         String key2 = "follows:" + id;
-        Set<String> intersect = cacheService.setIntersect(key, key2);
+        Set<String> intersect = stringRedisTemplate.opsForSet().intersect(key, key2);
         if (intersect == null || intersect.isEmpty()) {
             // 无交集
             return Response.ok(Collections.emptyList());

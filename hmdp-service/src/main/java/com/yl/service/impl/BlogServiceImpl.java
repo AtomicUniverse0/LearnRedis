@@ -17,13 +17,12 @@ import com.yl.service.IFollowService;
 import com.yl.service.IUserService;
 import com.yl.service.support.cache.ICacheService;
 import jakarta.annotation.Resource;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 
-import javax.xml.transform.Result;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -45,6 +44,8 @@ public class BlogServiceImpl implements IBlogService {
 
     @Autowired
     private ICacheService cacheService;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
 
     @Override
@@ -83,7 +84,7 @@ public class BlogServiceImpl implements IBlogService {
         Long userId = user.getId();
         // 2.判断当前登录用户是否已经点赞
         String key = "blog:liked:" + blog.getId();
-        Double score = cacheService.zsetScore(key, userId.toString());
+        Double score = stringRedisTemplate.opsForZSet().score(key, userId.toString());
         blog.setIsLike(score != null);
     }
 
@@ -93,14 +94,14 @@ public class BlogServiceImpl implements IBlogService {
         Long userId = UserHolder.getUser().getId();
         // 2.判断当前登录用户是否已经点赞
         String key = RedisConstants.BLOG_LIKED_KEY + id;
-        Double score = cacheService.zsetScore(key, userId.toString());
+        Double score = stringRedisTemplate.opsForZSet().score(key, userId.toString());
         if (score == null) {
             // 3.如果未点赞，可以点赞
             // 3.1.数据库点赞数 + 1
             boolean isSuccess = blogDao.incrLikedById(id);
             // 3.2.保存用户到Redis的set集合  zadd key value score
             if (isSuccess) {
-                cacheService.zsetAdd(key, userId.toString(), System.currentTimeMillis());
+                 stringRedisTemplate.opsForZSet().add(key, userId.toString(), System.currentTimeMillis());
             }
         } else {
             // 4.如果已点赞，取消点赞
@@ -108,7 +109,7 @@ public class BlogServiceImpl implements IBlogService {
             boolean isSuccess = blogDao.decrLikedById();
             // 4.2.把用户从Redis的set集合移除
             if (isSuccess) {
-                cacheService.zsetRemove(key, userId.toString());
+                stringRedisTemplate.opsForZSet().remove(key, userId.toString());
             }
         }
         return Response.ok();
@@ -118,7 +119,7 @@ public class BlogServiceImpl implements IBlogService {
     public Response queryBlogLikes(Long id) {
         String key = RedisConstants.BLOG_LIKED_KEY + id;
         // 1.查询top5的点赞用户 zrange key 0 4
-        Set<String> top5 = cacheService.zsetRange(key, 0, 4);
+        Set<String> top5 = stringRedisTemplate.opsForZSet().range(key, 0, 4);
         if (top5 == null || top5.isEmpty()) {
             return Response.ok(Collections.emptyList());
         }
@@ -158,7 +159,7 @@ public class BlogServiceImpl implements IBlogService {
             Long userId = follow.getUserId();
             // 4.2.推送
             String key = RedisConstants.FEED_KEY + userId;
-            cacheService.zsetAdd(key, blog.getId().toString(), System.currentTimeMillis());
+            stringRedisTemplate.opsForZSet().add(key, blog.getId().toString(), System.currentTimeMillis());
         }
         // 5.返回id
         return Response.ok(blog.getId());

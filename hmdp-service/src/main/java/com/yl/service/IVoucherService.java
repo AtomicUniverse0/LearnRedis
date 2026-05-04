@@ -1,20 +1,17 @@
-package com.hmdp.service;
+package com.yl.service;
 
-import com.hmdp.dto.Result;
-import com.hmdp.entity.Voucher;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.yl.common.response.Response;
+import com.yl.domain.po.Voucher;
 
 /**
- * <p>
- *  服务类
- * </p>
- *
  * @author 虎哥
  * @since 2021-12-22
  */
-public interface IVoucherService extends IService<Voucher> {
+public interface IVoucherService {
 
-    Result queryVoucherOfShop(Long shopId);
+    Response queryVoucherOfShop(Long shopId);
 
     void addSeckillVoucher(Voucher voucher);
+
+    void insertNewVoucher(Voucher voucher);
 }

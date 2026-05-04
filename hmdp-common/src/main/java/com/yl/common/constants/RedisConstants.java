@@ -4,7 +4,7 @@ public class RedisConstants {
     public static final String LOGIN_CODE_KEY = "login:code:";
     public static final Long LOGIN_CODE_TTL = 5L;
     public static final String LOGIN_USER_KEY = "login:token:";
-    public static final Long LOGIN_USER_TTL = 30L; // 单位,分钟：
+    public static final Long LOGIN_USER_TTL = 5L; // 单位,分钟：
 
     public static final Long CACHE_NULL_TTL = 2L; // 为何要两分钟？随便配的嘛
 

@@ -11,6 +11,7 @@ import java.util.function.Function;
 
 /**
  * 后悔把所有reids都抽象到一起了，感觉有点石山
+ * 从现在开始，只有需要特殊操作的，才抽象成redis的Service，其余的算了
  *
  */
 public interface ICacheService {
@@ -30,20 +31,6 @@ public interface ICacheService {
     * 获取（x,y) 范围内 distance 的 地理位置，至多搜索 limit条
     * */
     GeoResults<RedisGeoCommands.GeoLocation<String>> searchGeoByCoordinateAndKey(String key, Double x, Double y, Double distance, Integer limit);
-
-    void addToSet(String key, String value);
-
-    void rmFromSet(String key, String value);
-
-    Set<String> setIntersect(String key1, String key2);
-
-    Double zsetScore(String key, String value);
-
-    void zsetAdd(String key, String value, long score);
-
-    void zsetRemove(String key, String value);
-
-    Set<String> zsetRange(String key, int begin, int end);
 
     // 限制查找区间为 [min, max]，跳过offset个分数等于 max 的内容
     Set<ZSetOperations.TypedTuple<String>> zsetGetTopnWithOffset(String key, Long min, Long max, Integer offset, int count);

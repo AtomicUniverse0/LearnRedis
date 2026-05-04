@@ -126,7 +126,7 @@ public class CacheServiceRedisImpl implements ICacheService {
         return r;
     }
 
-    /* * 与上面的相比，不同点在于阻塞式的
+    /* * 与上面的相比，不同点在于阻塞式的。一致性好，可用性差
     * */
     public <R, ID> R queryWithMutex(
             String keyPrefix, ID id, Class<R> type, Function<ID, R> dbFallback, Long time, TimeUnit unit) {
@@ -198,40 +198,6 @@ public class CacheServiceRedisImpl implements ICacheService {
     }
 
 // *****************************以下是crud的逻辑****************************
-    @Override
-    public void addToSet(String key, String value) {
-        stringRedisTemplate.opsForSet().add(key, value);
-    }
-
-    @Override
-    public void rmFromSet(String key, String value) {
-        stringRedisTemplate.opsForSet().remove(key, value);
-    }
-
-    @Override
-    public Set<String> setIntersect(String key1, String key2) {
-        return stringRedisTemplate.opsForSet().intersect(key1, key2);
-    }
-
-    @Override
-    public Double zsetScore(String key, String value) {
-        return stringRedisTemplate.opsForZSet().score(key, value);
-    }
-
-    @Override
-    public void zsetAdd(String key, String value, long score) {
-        stringRedisTemplate.opsForZSet().add(key, value, score);
-    }
-
-    @Override
-    public void zsetRemove(String key, String value) {
-        stringRedisTemplate.opsForZSet().remove(key, value);
-    }
-
-    @Override
-    public Set<String> zsetRange(String key, int begin, int end) {
-        return stringRedisTemplate.opsForZSet().range(key, begin, end);
-    }
 
     @Override
     public Set<ZSetOperations.TypedTuple<String>> zsetGetTopnWithOffset(String key, Long min, Long max, Integer offset, int count) {

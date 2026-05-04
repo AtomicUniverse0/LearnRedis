@@ -1,9 +1,9 @@
-package com.hmdp.service.impl;
+package com.yl.service.impl;
 
-import com.hmdp.entity.SeckillVoucher;
-import com.hmdp.mapper.SeckillVoucherMapper;
-import com.hmdp.service.ISeckillVoucherService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.yl.dao.ISeckillVoucherDao;
+import com.yl.domain.po.SeckillVoucher;
+import com.yl.service.ISeckillVoucherService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,6 +15,12 @@ import org.springframework.stereotype.Service;
  * @since 2022-01-04
  */
 @Service
-public class SeckillVoucherServiceImpl extends ServiceImpl<SeckillVoucherMapper, SeckillVoucher> implements ISeckillVoucherService {
+public class SeckillVoucherServiceImpl implements ISeckillVoucherService {
+    @Autowired
+    private ISeckillVoucherDao seckillVoucherDao;
 
+    @Override
+    public void accNewSeckillVoucher(SeckillVoucher seckillVoucher) {
+        seckillVoucherDao.insert(seckillVoucher);
+    }
 }

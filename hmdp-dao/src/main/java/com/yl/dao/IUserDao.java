@@ -15,5 +15,5 @@ public interface IUserDao {
 
     User queryByPhone(String phone);
 
-    void insert(User user);
+     void insert(User user);
 }

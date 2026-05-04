@@ -1,8 +1,6 @@
-package com.hmdp.service;
+package com.yl.service;
 
-import com.hmdp.dto.Result;
-import com.hmdp.entity.VoucherOrder;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.yl.common.response.Response;
 
 /**
  * <p>
@@ -12,7 +10,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author 虎哥
  * @since 2021-12-22
  */
-public interface IVoucherOrderService extends IService<VoucherOrder> {
+public interface IVoucherOrderService {
 
-    Result seckillVoucher(Long voucherId);
+    Response seckillVoucher(Long voucherId);
 }

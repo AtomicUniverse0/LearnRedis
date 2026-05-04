@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.yl.dao.IVoucherDao">
+
+    <select id="queryVoucherByShopId" resultType="com.yl.domain.po.Voucher">
+        SELECT id, shop_id, title, sub_title, rules, pay_value, actual_value, type, status
+        FROM tb_voucher
+        WHERE shop_id = #{shopId} AND status = 1
+    </select>
+
+    <insert id="insert" parameterType="com.yl.domain.po.Voucher">
+        INSERT INTO tb_voucher (id, shop_id, title, sub_title, rules, pay_value, actual_value, type, status)
+        VALUES (#{id}, #{shopId}, #{title}, #{subTitle}, #{rules}, #{payValue}, #{actualValue}, #{type}, #{status})
+    </insert>
+</mapper>

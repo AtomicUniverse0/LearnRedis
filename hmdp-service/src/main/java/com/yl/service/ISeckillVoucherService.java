@@ -1,7 +1,6 @@
-package com.hmdp.service;
+package com.yl.service;
 
-import com.hmdp.entity.SeckillVoucher;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.yl.domain.po.SeckillVoucher;
 
 /**
  * <p>
@@ -11,6 +10,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @author 虎哥
  * @since 2022-01-04
  */
-public interface ISeckillVoucherService extends IService<SeckillVoucher> {
+public interface ISeckillVoucherService {
 
+    void accNewSeckillVoucher(SeckillVoucher seckillVoucher);
 }
