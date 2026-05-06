@@ -14,10 +14,8 @@ import java.util.function.Function;
  * 从现在开始，只有需要特殊操作的，才抽象成redis的Service，其余的算了
  *
  */
-public interface ICacheService {
+public interface IRedisService {
     void set(String key, Object value, Long time, TimeUnit unit);
-
-    void delete(String key);
 
     void setWithLogicalExpire(String key, Object value, Long time, TimeUnit unit);
 
@@ -41,5 +39,10 @@ public interface ICacheService {
 
     Map<Object, Object> hashGet(String key);
 
-    void expire(String key, Long time, TimeUnit timeUnit);
+    /*
+    * 返回为0，代表扣减成功
+    * 返回为1，代表库存不足
+    * 返回为2，代表用户已经购买过了
+    * */
+    Long atomicCheckAndDecrStock(Long userId, Long voucherId);
 }

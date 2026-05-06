@@ -3,8 +3,10 @@
 <mapper namespace="com.yl.dao.IVoucherDao">
 
     <select id="queryVoucherByShopId" resultType="com.yl.domain.po.Voucher">
-        SELECT id, shop_id, title, sub_title, rules, pay_value, actual_value, type, status
+        SELECT id, shop_id, title, sub_title, rules, pay_value, actual_value, type, status,
+                    tb_seckill_voucher.stock, tb_seckill_voucher.begin_time, tb_seckill_voucher.end_time
         FROM tb_voucher
+        LEFT JOIN tb_seckill_voucher ON tb_voucher.id = tb_seckill_voucher.voucher_id
         WHERE shop_id = #{shopId} AND status = 1
     </select>
 

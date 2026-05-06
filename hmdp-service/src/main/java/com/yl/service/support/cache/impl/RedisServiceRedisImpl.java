@@ -2,19 +2,22 @@ package com.yl.service.support.cache.impl;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import com.yl.service.support.cache.ICacheService;
+import com.yl.service.support.cache.IRedisService;
 import com.yl.service.support.cache.impl.entity.RedisData;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.GeoResults;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.domain.geo.GeoReference;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -26,13 +29,21 @@ import com.yl.common.constants.RedisConstants;
 
 @Slf4j
 @Component
-public class CacheServiceRedisImpl implements ICacheService {
+public class RedisServiceRedisImpl implements IRedisService {
 
     private final StringRedisTemplate stringRedisTemplate;
 
     private static final ExecutorService CACHE_REBUILD_EXECUTOR = Executors.newFixedThreadPool(10);
 
-    public CacheServiceRedisImpl(StringRedisTemplate stringRedisTemplate) {
+    private static final DefaultRedisScript<Long> CHECK_AND_DECR_SCRIPT;
+
+    static{
+        CHECK_AND_DECR_SCRIPT = new DefaultRedisScript<Long>();
+        CHECK_AND_DECR_SCRIPT.setLocation( new ClassPathResource("redis/atomicCheckAndDecrStock.lua"));
+        CHECK_AND_DECR_SCRIPT.setResultType(Long.class);
+    }
+
+    public RedisServiceRedisImpl(StringRedisTemplate stringRedisTemplate) {
         this.stringRedisTemplate = stringRedisTemplate;
     }
 
@@ -217,10 +228,6 @@ public class CacheServiceRedisImpl implements ICacheService {
         stringRedisTemplate.opsForValue().set(key, strValue, time, unit);
     }
 
-    @Override
-    public void delete(String key) {
-        stringRedisTemplate.delete(key);
-    }
 
     @Override
     public <R>  R get(String key, Class<R> type){
@@ -246,9 +253,18 @@ public class CacheServiceRedisImpl implements ICacheService {
         return stringRedisTemplate.opsForHash().entries(key);
     }
 
+    /*
+    * 返回为0，代表扣减成功
+    * 返回为1，代表库存不足
+    * 返回为2，代表用户已经购买过了
+    * */
     @Override
-    public void expire(String key, Long time, TimeUnit timeUnit) {
-        stringRedisTemplate.expire(key, time, timeUnit);
+    public Long atomicCheckAndDecrStock(Long userId, Long voucherId){
+        return stringRedisTemplate.execute(
+                CHECK_AND_DECR_SCRIPT,
+                Collections.emptyList(),
+                userId.toString(),
+                voucherId.toString()
+        );
     }
-
 }

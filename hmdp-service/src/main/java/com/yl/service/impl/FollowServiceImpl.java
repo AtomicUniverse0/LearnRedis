@@ -7,9 +7,8 @@ import com.yl.domain.po.Follow;
 import com.yl.domain.req.UserDTO;
 import com.yl.service.IFollowService;
 import com.yl.service.IUserService;
-import com.yl.service.support.cache.ICacheService;
+import com.yl.service.support.cache.IRedisService;
 import jakarta.annotation.Resource;
-import net.sf.jsqlparser.statement.create.view.ForceOption;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.BeanUtils;
@@ -26,7 +25,7 @@ public class FollowServiceImpl implements IFollowService {
     private StringRedisTemplate stringRedisTemplate;
 
     @Resource
-    private ICacheService cacheService;
+    private IRedisService cacheService;
 
     @Resource
     private IUserService userService;

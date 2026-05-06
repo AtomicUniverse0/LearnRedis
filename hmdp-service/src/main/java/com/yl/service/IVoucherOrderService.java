@@ -1,6 +1,7 @@
 package com.yl.service;
 
 import com.yl.common.response.Response;
+import com.yl.domain.po.VoucherOrder;
 
 /**
  * <p>
@@ -13,4 +14,5 @@ import com.yl.common.response.Response;
 public interface IVoucherOrderService {
 
     Response seckillVoucher(Long voucherId);
+
 }

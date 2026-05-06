@@ -10,10 +10,12 @@ import com.yl.domain.po.User;
 import com.yl.domain.req.LoginFormDTO;
 import com.yl.domain.req.UserDTO;
 import com.yl.service.IUserService;
-import com.yl.service.support.cache.ICacheService;
+import com.yl.service.support.cache.IRedisService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -29,11 +31,13 @@ public class UserServiceImpl implements IUserService {
     private IUserDao userDao;
 
     @Resource
-    private ICacheService cacheService;
+    private IRedisService cacheService;
 
 //    private static String verifyCodeKey = "verfiyCodeKey";
 //    private static String verifyPhoneKey = "verifyPhoneKey";
     private static String randomNickNamePrefix = "user_";
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
     /**
      *  原本我想的是，存一个 (验证码, 手机) 的k-v pair，
@@ -109,7 +113,7 @@ public class UserServiceImpl implements IUserService {
                         })
                 )
         );
-        cacheService.expire(redisUserKey, RedisConstants.LOGIN_USER_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.expire(redisUserKey, RedisConstants.LOGIN_USER_TTL, TimeUnit.MINUTES);
 
         return Response.ok(token);
     }

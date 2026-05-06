@@ -7,4 +7,8 @@ import org.apache.ibatis.annotations.Mapper;
 public interface ISeckillVoucherDao {
 
     void insert(SeckillVoucher seckillVoucher);
+
+    SeckillVoucher querySeckillVoucherByVoucherId(Long voucherId);
+
+    boolean decrStockByVoucherId(Long voucherId);
 }

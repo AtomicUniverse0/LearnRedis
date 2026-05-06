@@ -1,189 +1,197 @@
 package com.yl.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.yl.common.constants.RedisConstants;
 import com.yl.common.response.Response;
+import com.yl.common.utils.RedisLock;
+import com.yl.common.utils.RedisUniqueIdGenerator;
+import com.yl.common.utils.UserHolder;
+import com.yl.dao.IVoucherOrderDao;
+import com.yl.domain.po.SeckillVoucher;
+import com.yl.domain.po.VoucherOrder;
 import com.yl.service.ISeckillVoucherService;
 import com.yl.service.IVoucherOrderService;
+import com.yl.service.support.cache.IRedisService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.stream.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.time.LocalDateTime;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 
-/**
- * <p>
- * 服务实现类
- * </p>
- *
- * @author 虎哥
- * @since 2021-12-22
- */
 @Slf4j
 @Service
 public class VoucherOrderServiceImpl implements IVoucherOrderService {
+    @Resource
+    private IVoucherOrderDao voucherOrderDao;
 
     @Resource
     private ISeckillVoucherService seckillVoucherService;
 
-    @Override
-    public Response seckillVoucher(Long voucherId) {
-        throw new RuntimeException("Not Impl Exception");
-    }
+    @Resource
+    private RedisUniqueIdGenerator redisUniqueIdGenerator;
 
-//    @Resource
-//    private RedisIdWorker redisIdWorker;
-//    @Resource
-//    private RedissonClient redissonClient;
-//    @Resource
-//    private StringRedisTemplate stringRedisTemplate;
-//
-//    private static final DefaultRedisScript<Long> SECKILL_SCRIPT;
-//
-//    static {
-//        SECKILL_SCRIPT = new DefaultRedisScript<>();
-//        SECKILL_SCRIPT.setLocation(new ClassPathResource("seckill.lua"));
-//        SECKILL_SCRIPT.setResultType(Long.class);
-//    }
-//
-//
-//    private static final ExecutorService SECKILL_ORDER_EXECUTOR = Executors.newSingleThreadExecutor();
-//
-//    @PostConstruct
-//    private void init() {
-//        SECKILL_ORDER_EXECUTOR.submit(new VoucherOrderHandler());
-//    }
-//
-//    private class VoucherOrderHandler implements Runnable {
-//
-//        @Override
-//        public void run() {
-//            while (true) {
-//                try {
-//                    // 1.获取消息队列中的订单信息 XREADGROUP GROUP g1 c1 COUNT 1 BLOCK 2000 STREAMS s1 >
-//                    List<MapRecord<String, Object, Object>> list = stringRedisTemplate.opsForStream().read(
-//                            Consumer.from("g1", "c1"),
-//                            StreamReadOptions.empty().count(1).block(Duration.ofSeconds(2)),
-//                            StreamOffset.create("stream.orders", ReadOffset.lastConsumed())
-//                    );
-//                    // 2.判断订单信息是否为空
-//                    if (list == null || list.isEmpty()) {
-//                        // 如果为null，说明没有消息，继续下一次循环
-//                        continue;
-//                    }
-//                    // 解析数据
-//                    MapRecord<String, Object, Object> record = list.get(0);
-//                    Map<Object, Object> value = record.getValue();
-//                    VoucherOrder voucherOrder = BeanUtil.fillBeanWithMap(value, new VoucherOrder(), true);
-//                    // 3.创建订单
-//                    createVoucherOrder(voucherOrder);
-//                    // 4.确认消息 XACK
-//                    stringRedisTemplate.opsForStream().acknowledge("s1", "g1", record.getId());
-//                } catch (Exception e) {
-//                    log.error("处理订单异常", e);
-//                    handlePendingList();
-//                }
-//            }
-//        }
-//
-//        private void handlePendingList() {
-//            while (true) {
-//                try {
-//                    // 1.获取pending-list中的订单信息 XREADGROUP GROUP g1 c1 COUNT 1 BLOCK 2000 STREAMS s1 0
-//                    List<MapRecord<String, Object, Object>> list = stringRedisTemplate.opsForStream().read(
-//                            Consumer.from("g1", "c1"),
-//                            StreamReadOptions.empty().count(1),
-//                            StreamOffset.create("stream.orders", ReadOffset.from("0"))
-//                    );
-//                    // 2.判断订单信息是否为空
-//                    if (list == null || list.isEmpty()) {
-//                        // 如果为null，说明没有异常消息，结束循环
-//                        break;
-//                    }
-//                    // 解析数据
-//                    MapRecord<String, Object, Object> record = list.get(0);
-//                    Map<Object, Object> value = record.getValue();
-//                    VoucherOrder voucherOrder = BeanUtil.fillBeanWithMap(value, new VoucherOrder(), true);
-//                    // 3.创建订单
-//                    createVoucherOrder(voucherOrder);
-//                    // 4.确认消息 XACK
-//                    stringRedisTemplate.opsForStream().acknowledge("s1", "g1", record.getId());
-//                } catch (Exception e) {
-//                    log.error("处理订单异常", e);
-//                }
-//            }
-//        }
-//    }
+    //symotion-prefix) 本地缓存和Redis相关
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    @Resource(name = "voucherCache")
+    private Cache<Long, SeckillVoucher> voucherCache;
+    @Resource
+    private IRedisService redisService;
 
-    /*private BlockingQueue<VoucherOrder> orderTasks = new ArrayBlockingQueue<>(1024 * 1024);
-    private class VoucherOrderHandler implements Runnable{
+    // 异步地将订单插入数据库
+    private BlockingQueue<VoucherOrder> orderTasks = new ArrayBlockingQueue<>(1024 * 1024);
 
+    private class voucherOrderHandler implements Runnable{
         @Override
         public void run() {
-            while (true){
-                try {
+            try{
+                while (true){
                     // 1.获取队列中的订单信息
                     VoucherOrder voucherOrder = orderTasks.take();
                     // 2.创建订单
-                    createVoucherOrder(voucherOrder);
-                } catch (Exception e) {
-                    log.error("处理订单异常", e);
+                    insertVoucherOrder(voucherOrder);
                 }
+            }catch (Exception e){
+                log.error("异步处理订单异常:", e);
             }
         }
-    }*/
+    }
 
-//    private void createVoucherOrder(VoucherOrder voucherOrder) {
-//        Long userId = voucherOrder.getUserId();
-//        Long voucherId = voucherOrder.getVoucherId();
-//        // 创建锁对象
-//        RLock redisLock = redissonClient.getLock("lock:order:" + userId);
-//        // 尝试获取锁
-//        boolean isLock = redisLock.tryLock();
-//        // 判断
-//        if (!isLock) {
-//            // 获取锁失败，直接返回失败或者重试
-//            log.error("不允许重复下单！");
-//            return;
+
+    @Override
+    public Response seckillVoucher(Long voucherId) {
+        // 从本地缓存中 校验秒杀券是否过期
+        // 但本地缓存有致命缺陷：分布式情况下不可见，只好先作废了
+//        SeckillVoucher voucherTime = voucherCache.getIfPresent(voucherId);
+//        if(voucherTime == null){
+//            log.error("错误：本地缓存中没有找到秒杀券的信息，检查一下，是不是你忘了添加了？");
+//            return Response.fail("秒杀券不存在！");
 //        }
 //
-//        try {
-//            // 5.1.查询订单
-//            int count = query().eq("user_id", userId).eq("voucher_id", voucherId).count();
-//            // 5.2.判断是否存在
-//            if (count > 0) {
-//                // 用户已经购买过了
-//                log.error("不允许重复下单！");
-//                return;
-//            }
+//        LocalDateTime now = LocalDateTime.now();
+//        if(voucherTime.getBeginTime().isAfter(now) || voucherTime.getEndTime().isBefore(now)){
+//            return Response.fail("秒杀券未在秒杀时间内！");
+//        }
+
+        // 执行lua脚本，进行库存判断，一人一单判断，如果都通过，则扣件库存
+        /* 1. 检查：
+            库存是否充足
+            是否超过了一人一单的限制
+        */
+        Long result = redisService.atomicCheckAndDecrStock(UserHolder.getUser().getId(), voucherId);
+        if(result == 1){
+            return Response.fail("库存不足");
+        }else if(result == 2){
+            return Response.fail("不能重复下单");
+        }
+
+        // 异步地创建订单，并插入数据库
+        long orderId = redisUniqueIdGenerator.nextId(RedisConstants.SECKILL_STOCK_KEY);
+
+        VoucherOrder voucherOrder = VoucherOrder.builder()
+                .id(orderId)
+                .userId(UserHolder.getUser().getId())
+                .voucherId(voucherId)
+                .status(1)
+                .payType(1)
+                .build();
+        orderTasks.add(voucherOrder);
+
+        return Response.ok(orderId);
+    }
+
+    // TODO: 这里需要支持事务
+    private void insertVoucherOrder(VoucherOrder voucherOrder) {
+        Long voucherId = voucherOrder.getVoucherId();
+        boolean success = seckillVoucherService.decrStockByVoucherId(voucherId);
+        if (!success) {
+            log.error("异常情况，在执行扣减库存时，库存不足！");
+        }
+
+       success = voucherOrderDao.insert(voucherOrder);
+        if (!success) {
+            log.error("异常情况，在执行插入订单时，数据库插入失败！");
+        }
+    }
+}
+
+//    @Override
+//    public Response seckillVoucher(Long voucherId) {
+//        // 检查：优惠券是否过期，是否充足
+//        SeckillVoucher seckillVoucher = seckillVoucherService.querySeckillVoucherByVoucherId(voucherId);
+//        if(seckillVoucher == null){
+//            return Response.fail("秒杀券不存在！");
+//        }
 //
-//            // 6.扣减库存
-//            boolean success = seckillVoucherService.update()
-//                    .setSql("stock = stock - 1") // set stock = stock - 1
-//                    .eq("voucher_id", voucherId).gt("stock", 0) // where id = ? and stock > 0
-//                    .update();
-//            if (!success) {
-//                // 扣减失败
-//                log.error("库存不足！");
-//                return;
-//            }
+//        LocalDateTime now = LocalDateTime.now();
+//        if(seckillVoucher.getBeginTime().isAfter(now) || seckillVoucher.getEndTime().isBefore(now)){
+//            return Response.fail("秒杀券未在秒杀时间内！");
+//        }
 //
-//            // 7.创建订单
-//            save(voucherOrder);
+//        if(seckillVoucher.getStock() < 1){
+//            return Response.fail("秒杀券库存不足！");
+//        }
+//
+//        // 分布式锁
+//        RedisLock redisLock = new RedisLock("lock:voucher_order:", stringRedisTemplate);
+//        String lockKey = UserHolder.getUser().getId().toString();
+//        boolean isLock = redisLock.tryLock(lockKey,1200);
+//        if(!isLock){
+//            return Response.fail("未能顺利加分布式锁");
+//        }
+//
+//        try{
+//            return createVoucherOrder(seckillVoucher);
 //        } finally {
-//            // 释放锁
-//            redisLock.unlock();
+//            redisLock.unLock(lockKey);
 //        }
-//    }
 //
+//    }
+
+//    @Transactional
+//    public Response createVoucherOrder(SeckillVoucher seckillVoucher) {
+//        // 一人一单
+//        Long voucherId = seckillVoucher.getVoucherId();
+//        int count = voucherOrderDao.countByUserIdAndVoucherId(UserHolder.getUser().getId(), voucherId);
+//        if (count > 0) {
+//            return Response.fail("用户已经购买过一次了！");
+//        }
+//
+//        // 生成订单的Id
+//        long orderId = redisUniqueIdGenerator.nextId(RedisConstants.SECKILL_STOCK_KEY);
+//
+//        // 扣件库存
+//        boolean success = seckillVoucherService.decrStockByVoucherId(voucherId);
+//        if (!success) {
+//            log.error("异常情况，在执行扣减库存时，库存不足！");
+//            return Response.fail("扣减库存失败，库存不足！");
+//        }
+//        // 插入数据库
+//        VoucherOrder voucherOrder = VoucherOrder.builder()
+//                .id(orderId)
+//                .userId(UserHolder.getUser().getId())
+//                .voucherId(voucherId)
+//                .status(1)
+//                .payType(1)
+//                .build();
+//        success = voucherOrderDao.insert(voucherOrder);
+//        if (!success) {
+//            log.error("异常情况，在执行插入订单时，数据库插入失败！");
+//            return Response.fail("创建订单失败！");
+//        }
+//        // 成功，返回
+//        return Response.ok(orderId);
+//    }
+//}
+//
+
+
 //    @Override
 //    public Result seckillVoucher(Long voucherId) {
 //        Long userId = UserHolder.getUser().getId();
@@ -203,206 +211,3 @@ public class VoucherOrderServiceImpl implements IVoucherOrderService {
 //        // 3.返回订单id
 //        return Result.ok(orderId);
 //    }
-
-    /*@Override
-    public Result seckillVoucher(Long voucherId) {
-        Long userId = UserHolder.getUser().getId();
-        // 1.执行lua脚本
-        Long result = stringRedisTemplate.execute(
-                SECKILL_SCRIPT,
-                Collections.emptyList(),
-                voucherId.toString(), userId.toString()
-        );
-        int r = result.intValue();
-        // 2.判断结果是否为0
-        if (r != 0) {
-            // 2.1.不为0 ，代表没有购买资格
-            return Result.fail(r == 1 ? "库存不足" : "不能重复下单");
-        }
-        // 2.2.为0 ，有购买资格，把下单信息保存到阻塞队列
-        VoucherOrder voucherOrder = new VoucherOrder();
-        // 2.3.订单id
-        long orderId = redisIdWorker.nextId("order");
-        voucherOrder.setId(orderId);
-        // 2.4.用户id
-        voucherOrder.setUserId(userId);
-        // 2.5.代金券id
-        voucherOrder.setVoucherId(voucherId);
-        // 2.6.放入阻塞队列
-        orderTasks.add(voucherOrder);
-
-        // 3.返回订单id
-        return Result.ok(orderId);
-    }*/
-    /*@Override
-    public Result seckillVoucher(Long voucherId) {
-        // 1.查询优惠券
-        SeckillVoucher voucher = seckillVoucherService.getById(voucherId);
-        // 2.判断秒杀是否开始
-        if (voucher.getBeginTime().isAfter(LocalDateTime.now())) {
-            // 尚未开始
-            return Result.fail("秒杀尚未开始！");
-        }
-        // 3.判断秒杀是否已经结束
-        if (voucher.getEndTime().isBefore(LocalDateTime.now())) {
-            // 尚未开始
-            return Result.fail("秒杀已经结束！");
-        }
-        // 4.判断库存是否充足
-        if (voucher.getStock() < 1) {
-            // 库存不足
-            return Result.fail("库存不足！");
-        }
-
-        return createVoucherOrder(voucherId);
-    }
-
-
-
-    @Transactional
-    public Result createVoucherOrder(Long voucherId) {
-        // 5.一人一单
-        Long userId = UserHolder.getUser().getId();
-
-        // 创建锁对象
-        RLock redisLock = redissonClient.getLock("lock:order:" + userId);
-        // 尝试获取锁
-        boolean isLock = redisLock.tryLock();
-        // 判断
-        if(!isLock){
-            // 获取锁失败，直接返回失败或者重试
-            return Result.fail("不允许重复下单！");
-        }
-
-        try {
-            // 5.1.查询订单
-            int count = query().eq("user_id", userId).eq("voucher_id", voucherId).count();
-            // 5.2.判断是否存在
-            if (count > 0) {
-                // 用户已经购买过了
-                return Result.fail("用户已经购买过一次！");
-            }
-
-            // 6.扣减库存
-            boolean success = seckillVoucherService.update()
-                    .setSql("stock = stock - 1") // set stock = stock - 1
-                    .eq("voucher_id", voucherId).gt("stock", 0) // where id = ? and stock > 0
-                    .update();
-            if (!success) {
-                // 扣减失败
-                return Result.fail("库存不足！");
-            }
-
-            // 7.创建订单
-            VoucherOrder voucherOrder = new VoucherOrder();
-            // 7.1.订单id
-            long orderId = redisIdWorker.nextId("order");
-            voucherOrder.setId(orderId);
-            // 7.2.用户id
-            voucherOrder.setUserId(userId);
-            // 7.3.代金券id
-            voucherOrder.setVoucherId(voucherId);
-            save(voucherOrder);
-
-            // 7.返回订单id
-            return Result.ok(orderId);
-        } finally {
-            // 释放锁
-            redisLock.unlock();
-        }
-
-    }*/
-    /*@Transactional
-    public Result createVoucherOrder(Long voucherId) {
-        // 5.一人一单
-        Long userId = UserHolder.getUser().getId();
-
-        // 创建锁对象
-        SimpleRedisLock redisLock = new SimpleRedisLock("order:" + userId, stringRedisTemplate);
-        // 尝试获取锁
-        boolean isLock = redisLock.tryLock(1200);
-        // 判断
-        if(!isLock){
-            // 获取锁失败，直接返回失败或者重试
-            return Result.fail("不允许重复下单！");
-        }
-
-        try {
-            // 5.1.查询订单
-            int count = query().eq("user_id", userId).eq("voucher_id", voucherId).count();
-            // 5.2.判断是否存在
-            if (count > 0) {
-                // 用户已经购买过了
-                return Result.fail("用户已经购买过一次！");
-            }
-
-            // 6.扣减库存
-            boolean success = seckillVoucherService.update()
-                    .setSql("stock = stock - 1") // set stock = stock - 1
-                    .eq("voucher_id", voucherId).gt("stock", 0) // where id = ? and stock > 0
-                    .update();
-            if (!success) {
-                // 扣减失败
-                return Result.fail("库存不足！");
-            }
-
-            // 7.创建订单
-            VoucherOrder voucherOrder = new VoucherOrder();
-            // 7.1.订单id
-            long orderId = redisIdWorker.nextId("order");
-            voucherOrder.setId(orderId);
-            // 7.2.用户id
-            voucherOrder.setUserId(userId);
-            // 7.3.代金券id
-            voucherOrder.setVoucherId(voucherId);
-            save(voucherOrder);
-
-            // 7.返回订单id
-            return Result.ok(orderId);
-        } finally {
-            // 释放锁
-            redisLock.unlock();
-        }
-
-    }*/
-
-    /*@Transactional
-    public Result createVoucherOrder(Long voucherId) {
-        // 5.一人一单
-        Long userId = UserHolder.getUser().getId();
-
-        synchronized (userId.toString().intern()) {
-            // 5.1.查询订单
-            int count = query().eq("user_id", userId).eq("voucher_id", voucherId).count();
-            // 5.2.判断是否存在
-            if (count > 0) {
-                // 用户已经购买过了
-                return Result.fail("用户已经购买过一次！");
-            }
-
-            // 6.扣减库存
-            boolean success = seckillVoucherService.update()
-                    .setSql("stock = stock - 1") // set stock = stock - 1
-                    .eq("voucher_id", voucherId).gt("stock", 0) // where id = ? and stock > 0
-                    .update();
-            if (!success) {
-                // 扣减失败
-                return Result.fail("库存不足！");
-            }
-
-            // 7.创建订单
-            VoucherOrder voucherOrder = new VoucherOrder();
-            // 7.1.订单id
-            long orderId = redisIdWorker.nextId("order");
-            voucherOrder.setId(orderId);
-            // 7.2.用户id
-            voucherOrder.setUserId(userId);
-            // 7.3.代金券id
-            voucherOrder.setVoucherId(voucherId);
-            save(voucherOrder);
-
-            // 7.返回订单id
-            return Result.ok(orderId);
-        }
-    }*/
-}

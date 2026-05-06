@@ -8,14 +8,9 @@ import com.yl.common.response.Response;
 import com.yl.dao.IShopDao;
 import com.yl.domain.po.Shop;
 import com.yl.service.IShopService;
-import com.yl.service.support.cache.ICacheService;
+import com.yl.service.support.cache.IRedisService;
 import jakarta.annotation.Resource;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.geo.Distance;
-import org.springframework.data.geo.GeoResult;
-import org.springframework.data.geo.GeoResults;
-import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 public class ShopServiceImpl implements IShopService {
 
     @Resource
-    private ICacheService cacheService;
+    private IRedisService cacheService;
 
     @Resource
     private IShopDao shopDao;
@@ -65,7 +60,7 @@ public class ShopServiceImpl implements IShopService {
         // 1.更新数据库
         shopDao.updateById(shop);
         // 2.删除缓存
-        cacheService.delete(RedisConstants.CACHE_SHOP_KEY + id);
+        stringRedisTemplate.delete(RedisConstants.CACHE_SHOP_KEY + id);
         return Response.ok();
     }
 

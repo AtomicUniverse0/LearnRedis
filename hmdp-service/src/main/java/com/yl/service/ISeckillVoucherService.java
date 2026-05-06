@@ -12,5 +12,9 @@ import com.yl.domain.po.SeckillVoucher;
  */
 public interface ISeckillVoucherService {
 
-    void accNewSeckillVoucher(SeckillVoucher seckillVoucher);
+    void addNewSeckillVoucher(SeckillVoucher seckillVoucher);
+
+    SeckillVoucher querySeckillVoucherByVoucherId(Long voucherId);
+
+    boolean decrStockByVoucherId(Long voucherId);
 }

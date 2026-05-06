@@ -1,5 +1,6 @@
 package com.yl.service.impl;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import com.yl.common.response.Response;
 import com.yl.dao.IVoucherDao;
 import com.yl.domain.po.SeckillVoucher;
@@ -16,9 +17,6 @@ import java.util.List;
 import static com.yl.common.constants.RedisConstants.SECKILL_STOCK_KEY;
 
 /**
- * <p>
- *  服务实现类
- * </p>
  *
  * @author 虎哥
  * @since 2021-12-22
@@ -30,6 +28,8 @@ public class VoucherServiceImpl implements IVoucherService {
     private ISeckillVoucherService seckillVoucherService;
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+    @Resource(name = "voucherCache")
+    private Cache<Long, SeckillVoucher> voucherCache;
     @Resource
     private IVoucherDao voucherDao;
 
@@ -41,6 +41,10 @@ public class VoucherServiceImpl implements IVoucherService {
         return Response.ok(vouchers);
     }
 
+    /**
+     * 往DB中添加一个秒杀券，同时也在Redis中保存它的信息
+     * @param voucher
+     */
     @Override
     @Transactional
     public void addSeckillVoucher(Voucher voucher) {
@@ -54,9 +58,12 @@ public class VoucherServiceImpl implements IVoucherService {
                                                 .endTime(voucher.getEndTime())
                                                         .build();
 
-        seckillVoucherService.accNewSeckillVoucher(seckillVoucher);
-        // 保存秒杀库存到Redis中
+        seckillVoucherService.addNewSeckillVoucher(seckillVoucher);
+        // 保存秒杀库存到Redis中，将时间保存到本地缓存中
         stringRedisTemplate.opsForValue().set(SECKILL_STOCK_KEY + voucher.getId(), voucher.getStock().toString());
+        seckillVoucher.setStock(null);
+        voucherCache.put(seckillVoucher.getVoucherId(), seckillVoucher);
+
     }
 
     @Override

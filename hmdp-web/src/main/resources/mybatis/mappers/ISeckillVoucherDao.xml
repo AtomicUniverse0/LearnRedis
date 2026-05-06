@@ -6,4 +6,16 @@
         INSERT INTO tb_seckill_voucher (voucher_id, stock, begin_time, end_time )
         VALUES (#{voucherId}, #{stock}, #{beginTime}, #{endTime})
     </insert>
+
+    <select id="querySeckillVoucherByVoucherId" resultType="com.yl.domain.po.SeckillVoucher">
+        SELECT voucher_id, stock, begin_time, end_time
+        FROM tb_seckill_voucher
+        WHERE voucher_id = #{voucherId}
+    </select>
+
+    <delete id="decrStockByVoucherId">
+        UPDATE tb_seckill_voucher
+        SET stock = stock - 1
+        WHERE voucher_id = #{voucherId} AND stock > 0
+    </delete>
 </mapper>

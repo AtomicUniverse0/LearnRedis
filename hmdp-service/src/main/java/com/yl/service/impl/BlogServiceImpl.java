@@ -15,7 +15,7 @@ import com.yl.domain.res.ScrollResult;
 import com.yl.service.IBlogService;
 import com.yl.service.IFollowService;
 import com.yl.service.IUserService;
-import com.yl.service.support.cache.ICacheService;
+import com.yl.service.support.cache.IRedisService;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +43,7 @@ public class BlogServiceImpl implements IBlogService {
     private IBlogDao blogDao;
 
     @Autowired
-    private ICacheService cacheService;
+    private IRedisService cacheService;
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 

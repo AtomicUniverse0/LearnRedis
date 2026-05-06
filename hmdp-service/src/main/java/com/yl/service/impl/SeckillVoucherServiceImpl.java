@@ -20,7 +20,17 @@ public class SeckillVoucherServiceImpl implements ISeckillVoucherService {
     private ISeckillVoucherDao seckillVoucherDao;
 
     @Override
-    public void accNewSeckillVoucher(SeckillVoucher seckillVoucher) {
+    public void addNewSeckillVoucher(SeckillVoucher seckillVoucher) {
         seckillVoucherDao.insert(seckillVoucher);
+    }
+
+    @Override
+    public SeckillVoucher querySeckillVoucherByVoucherId(Long voucherId) {
+        return seckillVoucherDao.querySeckillVoucherByVoucherId(voucherId);
+    }
+
+    @Override
+    public boolean decrStockByVoucherId(Long voucherId) {
+        return seckillVoucherDao.decrStockByVoucherId(voucherId);
     }
 }
